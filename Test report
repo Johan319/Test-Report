@@ -1,0 +1,579 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local reportEvent = ReplicatedStorage:FindFirstChild("ReportPlayer")
+
+-- COOLDOWN SETTINGS
+local COOLDOWN = 5
+local lastReportTime = 0
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "ReportUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- MAIN FRAME
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 380, 0, 300)
+main.Position = UDim2.new(0.5, -190, 0.5, -150)
+main.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+main.BorderSizePixel = 0
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+
+-- TITLE BAR
+local title = Instance.new("Frame")
+title.Size = UDim2.new(1, 0, 0, 34)
+title.BackgroundColor3 = Color3.fromRGB(28, 28, 40)
+title.Parent = main
+Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
+
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(1, -40, 1, 0)
+titleText.Position = UDim2.new(0, 10, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.Text = "Johan / Report Panel"
+titleText.TextColor3 = Color3.fromRGB(255,255,255)
+titleText.Font = Enum.Font.GothamBold
+titleText.TextSize = 14
+titleText.TextXAlignment = Enum.TextXAlignment.Left
+titleText.Parent = title
+
+-- CLOSE BUTTON
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
+closeBtn.Position = UDim2.new(1, -32, 0, 3)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+closeBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 13
+closeBtn.Parent = title
+Instance.new("UICorner", closeBtn)
+
+closeBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
+
+-- DRAG SYSTEM
+local dragging, dragStart, startPos, dragInput
+
+local function update(input)
+	local delta = input.Position - dragStart
+	main.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+title.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
+-- INPUT BOXES
+local playerBox = Instance.new("TextBox")
+playerBox.Size = UDim2.new(1, -20, 0, 26)
+playerBox.Position = UDim2.new(0, 10, 0, 42)
+playerBox.PlaceholderText = "Enter Player Name..."
+playerBox.Text = ""
+playerBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
+playerBox.TextColor3 = Color3.fromRGB(235,235,235)
+playerBox.Font = Enum.Font.Gotham
+playerBox.TextSize = 12
+playerBox.Parent = main
+Instance.new("UICorner", playerBox)
+
+local searchBox = Instance.new("TextBox")
+searchBox.Size = UDim2.new(1, -20, 0, 26)
+searchBox.Position = UDim2.new(0, 10, 0, 72)
+searchBox.PlaceholderText = "Search reasons..."
+searchBox.Text = ""
+searchBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
+searchBox.TextColor3 = Color3.fromRGB(235,235,235)
+searchBox.Font = Enum.Font.Gotham
+searchBox.TextSize = 12
+searchBox.Parent = main
+Instance.new("UICorner", searchBox)
+
+-- SCROLL
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -16, 1, -105)
+scroll.Position = UDim2.new(0, 8, 0, 102)
+scroll.BackgroundColor3 = Color3.fromRGB(20,20,30)
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 4
+scroll.Parent = main
+Instance.new("UICorner", scroll)
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 4)
+layout.Parent = scroll
+
+local function updateCanvas()
+	scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10)
+end
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
+
+-- COPY FUNCTION
+local function copyText(text)
+	if typeof(setclipboard) == "function" then
+		pcall(function()
+			setclipboard(text)
+		end)
+	end
+end
+
+-- ORIGINAL CATEGORIES RESTORED
+local categories = {
+	["💬 Swearing / Toxic Chat"] = {
+		"Severe offensive language",
+		"Repeated profanity",
+		"Targeted insults",
+		"Toxic behavior",
+		"Continuous swearing",
+		"Abusive language",
+		"Hostile communication",
+		"Chat harassment",
+		"Excessive toxicity",
+		"Disruptive language"
+	},
+
+	["🔗 Off-platform Links"] = {
+		"Sharing external links",
+		"Advertising social media",
+		"Redirecting off Roblox",
+		"Unsafe URLs",
+		"External promotions",
+		"Link spam",
+		"Third-party apps",
+		"Unapproved ads",
+		"Repeated linking",
+		"Safety bypass attempts"
+	},
+
+	["🧾 Personal Information"] = {
+		"Sharing phone numbers",
+		"Asking for private info",
+		"Revealing identity",
+		"Asking social accounts",
+		"Collecting data",
+		"Posting emails",
+		"Doxxing behavior",
+		"Encouraging info sharing",
+		"Sharing others' data",
+		"Privacy violation"
+	},
+
+	["❤️ Dating / Sexual Content"] = {
+		"Sexual chat content",
+		"Inappropriate roleplay",
+		"Explicit discussion",
+		"Sexual harassment",
+		"Unwanted advances",
+		"Inappropriate requests",
+		"Adult content",
+		"Guideline violations",
+		"Suggestive comments",
+		"Unsafe behavior"
+	},
+
+	["🧠 Cheating / Exploiting"] = {
+		"Using hacks",
+		"Exploiting / Hacking",
+		"Abusing bugs",
+		"Scripting tools",
+		"AFK Botting",
+		"Encouraging cheating",
+		"System abuse",
+		"Third-party tools",
+		"Game manipulation",
+		"Exploit use"
+	},
+
+	["👤 Username / Impersonation"] = {
+		"Inappropriate username",
+		"Impersonating staff",
+		"Fake identity",
+		"Offensive name",
+		"False authority",
+		"Copying users",
+		"Naming violations",
+		"Deceptive identity",
+		"Confusing names",
+		"Blocked terms"
+	},
+
+	["😠 Bullying / Harassment"] = {
+		"Targeted bullying",
+		"Repeated insults",
+		"Intimidation",
+		"Hostile behavior",
+		"Emotional abuse",
+		"Group harassment",
+		"Mocking players",
+		"Toxic targeting",
+		"Verbal abuse",
+		"Ongoing harassment"
+	},
+
+	["💸 Scamming / Fraud"] = {
+		"Stealing items",
+		"Fake trades",
+		"False promises",
+		"Scam attempts",
+		"Fraudulent deals",
+		"Fake giveaways",
+		"Manipulation",
+		"False claims",
+		"Impersonation scams",
+		"Repeated fraud"
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local reportEvent = ReplicatedStorage:FindFirstChild("ReportPlayer")
+
+-- COOLDOWN SETTINGS
+local COOLDOWN = 5
+local lastReportTime = 0
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "ReportUI"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+-- MAIN FRAME
+local main = Instance.new("Frame")
+main.Size = UDim2.new(0, 380, 0, 300)
+main.Position = UDim2.new(0.5, -190, 0.5, -150)
+main.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+main.BorderSizePixel = 0
+main.Parent = gui
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+
+-- TITLE BAR
+local title = Instance.new("Frame")
+title.Size = UDim2.new(1, 0, 0, 34)
+title.BackgroundColor3 = Color3.fromRGB(28, 28, 40)
+title.Parent = main
+Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
+
+local titleText = Instance.new("TextLabel")
+titleText.Size = UDim2.new(1, -40, 1, 0)
+titleText.Position = UDim2.new(0, 10, 0, 0)
+titleText.BackgroundTransparency = 1
+titleText.Text = "Johan / Report Panel"
+titleText.TextColor3 = Color3.fromRGB(255,255,255)
+titleText.Font = Enum.Font.GothamBold
+titleText.TextSize = 14
+titleText.TextXAlignment = Enum.TextXAlignment.Left
+titleText.Parent = title
+
+-- CLOSE BUTTON
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.new(0, 28, 0, 28)
+closeBtn.Position = UDim2.new(1, -32, 0, 3)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
+closeBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 13
+closeBtn.Parent = title
+Instance.new("UICorner", closeBtn)
+
+closeBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
+
+-- DRAG SYSTEM
+local dragging, dragStart, startPos, dragInput
+
+local function update(input)
+	local delta = input.Position - dragStart
+	main.Position = UDim2.new(
+		startPos.X.Scale,
+		startPos.X.Offset + delta.X,
+		startPos.Y.Scale,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = main.Position
+
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then
+				dragging = false
+			end
+		end)
+	end
+end)
+
+title.InputChanged:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+		dragInput = input
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if input == dragInput and dragging then
+		update(input)
+	end
+end)
+
+-- INPUT BOXES
+local playerBox = Instance.new("TextBox")
+playerBox.Size = UDim2.new(1, -20, 0, 26)
+playerBox.Position = UDim2.new(0, 10, 0, 42)
+playerBox.PlaceholderText = "Enter Player Name..."
+playerBox.Text = ""
+playerBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
+playerBox.TextColor3 = Color3.fromRGB(235,235,235)
+playerBox.Font = Enum.Font.Gotham
+playerBox.TextSize = 12
+playerBox.Parent = main
+Instance.new("UICorner", playerBox)
+
+local searchBox = Instance.new("TextBox")
+searchBox.Size = UDim2.new(1, -20, 0, 26)
+searchBox.Position = UDim2.new(0, 10, 0, 72)
+searchBox.PlaceholderText = "Search reasons..."
+searchBox.Text = ""
+searchBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
+searchBox.TextColor3 = Color3.fromRGB(235,235,235)
+searchBox.Font = Enum.Font.Gotham
+searchBox.TextSize = 12
+searchBox.Parent = main
+Instance.new("UICorner", searchBox)
+
+-- SCROLL
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -16, 1, -105)
+scroll.Position = UDim2.new(0, 8, 0, 102)
+scroll.BackgroundColor3 = Color3.fromRGB(20,20,30)
+scroll.BorderSizePixel = 0
+scroll.ScrollBarThickness = 4
+scroll.Parent = main
+Instance.new("UICorner", scroll)
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 4)
+layout.Parent = scroll
+
+local function updateCanvas()
+	scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10)
+end
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
+
+-- COPY
+local function copyText(text)
+	if typeof(setclipboard) == "function" then
+		pcall(function()
+			setclipboard(text)
+		end)
+	end
+end
+
+-- CATEGORIES (ZEPETO RESTORED)
+local categories = {
+	["💬 Swearing / Toxic Chat"] = {
+		"Severe offensive language",
+		"Repeated profanity",
+		"Toxic behavior",
+		"Chat harassment",
+		"Hostile communication"
+	},
+
+	["🔗 Off-platform Links"] = {
+		"Sharing external links",
+		"Unsafe URLs",
+		"Advertising social media",
+		"Link spam"
+	},
+
+	["🧾 Personal Information"] = {
+		"Sharing private data",
+		"Phone numbers",
+		"Emails",
+		"Doxxing behavior"
+	},
+
+	["❤️ Dating / Sexual Content"] = {
+		"Inappropriate chat content",
+		"Sexual harassment",
+		"Unsafe behavior",
+		"Adult content references"
+	},
+
+	["🧠 Cheating / Exploiting"] = {
+		"Using exploits",
+		"Abusing bugs",
+		"Third-party tools",
+		"Game manipulation"
+	},
+
+	["👤 Username / Impersonation"] = {
+		"Offensive username",
+		"Impersonation",
+		"Fake identity",
+		"Deceptive naming"
+	},
+
+	["😠 Bullying / Harassment"] = {
+		"Targeted bullying",
+		"Verbal abuse",
+		"Mocking players",
+		"Group harassment"
+	},
+
+	["💸 Scamming / Fraud"] = {
+		"Fake trades",
+		"Scam attempts",
+		"Fraudulent deals",
+		"False promises"
+	},
+
+	["⭐ Zepeto"] = {
+		"Avatar styling may not align with community dress guidelines",
+		"Outfit combinations may be considered inappropriate for general environments",
+		"Repeated use of attention-focused avatar styling",
+		"Avatar appearance may require moderation review",
+		"Clothing choices may appear non-compliant with standards",
+		"Visual presentation may be flagged by moderation systems",
+		"Frequent outfit changes may bypass appearance rules",
+		"Overall avatar design may not follow respectful style guidelines"
+	}
+}
+
+local order = {
+	"💬 Swearing / Toxic Chat",
+	"🔗 Off-platform Links",
+	"🧾 Personal Information",
+	"❤️ Dating / Sexual Content",
+	"🧠 Cheating / Exploiting",
+	"👤 Username / Impersonation",
+	"😠 Bullying / Harassment",
+	"💸 Scamming / Fraud",
+	"⭐ Zepeto"
+}
+
+local buttons = {}
+
+-- BUTTON CREATION
+local function createButton(text, reason, category)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -6, 0, 24)
+	btn.BackgroundColor3 = Color3.fromRGB(30,30,45)
+	btn.TextColor3 = Color3.fromRGB(255,255,255)
+	btn.Font = Enum.Font.Gotham
+	btn.TextSize = 11
+	btn.TextXAlignment = Enum.TextXAlignment.Left
+	btn.Text = " 📋 " .. text
+	btn.Parent = scroll
+	Instance.new("UICorner", btn)
+
+	btn.MouseButton1Click:Connect(function()
+		local now = tick()
+
+		if now - lastReportTime < COOLDOWN then
+			btn.Text = "⏳ Wait"
+			task.wait(1)
+			btn.Text = " 📋 " .. text
+			return
+		end
+
+		lastReportTime = now
+
+		local targetPlayer = playerBox.Text ~= "" and playerBox.Text or "UnknownPlayer"
+		copyText(reason)
+
+		if reportEvent then
+			reportEvent:FireServer(targetPlayer, reason)
+			btn.Text = " ✔ Reported!"
+		end
+
+		task.wait(1)
+		btn.Text = " 📋 " .. text
+	end)
+
+	table.insert(buttons, {
+		button = btn,
+		category = category,
+		text = (text .. reason):lower()
+	})
+end
+
+-- BUILD UI
+for _, category in ipairs(order) do
+	local header = Instance.new("TextButton")
+	header.Size = UDim2.new(1, -6, 0, 24)
+	header.BackgroundColor3 = Color3.fromRGB(25,25,35)
+	header.TextColor3 = Color3.fromRGB(255,255,255)
+	header.Font = Enum.Font.GothamBold
+	header.TextSize = 12
+	header.Text = "▼ " .. category
+	header.Parent = scroll
+	Instance.new("UICorner", header)
+
+	local open = true
+
+	header.MouseButton1Click:Connect(function()
+		open = not open
+		header.Text = (open and "▼ " or "▶ ") .. category
+
+		for _, b in ipairs(buttons) do
+			if b.category == category then
+				b.button.Visible = open
+			end
+		end
+	end)
+
+	for _, reason in ipairs(categories[category]) do
+		createButton(reason, category .. " - " .. reason, category)
+	end
+end
+
+-- SEARCH FILTER
+searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local query = searchBox.Text:lower()
+
+	for _, b in ipairs(buttons) do
+		b.button.Visible = (query == "" or string.find(b.text, query))
+	end
+end)
+
+task.defer(updateCanvas)
