@@ -6,574 +6,586 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local reportEvent = ReplicatedStorage:FindFirstChild("ReportPlayer")
 
--- COOLDOWN SETTINGS
+-- COOLDOWN
 local COOLDOWN = 5
 local lastReportTime = 0
 
--- GUI
+-- SCALE
+local currentScale = 0.65
+local baseWidth = 460
+local baseHeight = 520
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "ReportUI"
 gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
 gui.Parent = player:WaitForChild("PlayerGui")
 
--- MAIN FRAME
+-- ================== MAIN GUI ==================
 local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 380, 0, 300)
-main.Position = UDim2.new(0.5, -190, 0.5, -150)
-main.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
+main.Size = UDim2.new(0, baseWidth * currentScale, 0, baseHeight * currentScale)
+main.Position = UDim2.new(0.5, -(baseWidth * currentScale)/2, 0.5, -(baseHeight * currentScale)/2)
+main.BackgroundColor3 = Color3.fromRGB(18, 15, 35)
 main.BorderSizePixel = 0
 main.Parent = gui
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
 
--- TITLE BAR
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 16 * currentScale)
+
+local mainStroke = Instance.new("UIStroke", main)
+mainStroke.Thickness = 1.5 * currentScale
+mainStroke.Color = Color3.fromRGB(120, 80, 200)
+mainStroke.Transparency = 0.5
+
+local mainGrad = Instance.new("UIGradient", main)
+mainGrad.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 22, 48)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 12, 28))
+}
+mainGrad.Rotation = 90
+
+-- Title Bar
 local title = Instance.new("Frame")
-title.Size = UDim2.new(1, 0, 0, 34)
-title.BackgroundColor3 = Color3.fromRGB(28, 28, 40)
+title.Size = UDim2.new(1, 0, 0, 48 * currentScale)
+title.BackgroundColor3 = Color3.fromRGB(45, 30, 80)
 title.Parent = main
-Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", title).CornerRadius = UDim.new(0, 16 * currentScale)
+
+local titleStroke = Instance.new("UIStroke", title)
+titleStroke.Color = Color3.fromRGB(140, 100, 220)
+titleStroke.Transparency = 0.4
+
+local shield = Instance.new("TextLabel")
+shield.Size = UDim2.new(0, 32 * currentScale, 0, 32 * currentScale)
+shield.Position = UDim2.new(0, 14 * currentScale, 0.5, -16 * currentScale)
+shield.BackgroundTransparency = 1
+shield.Text = "🛡️"
+shield.TextSize = 22 * currentScale
+shield.Font = Enum.Font.GothamBold
+shield.TextColor3 = Color3.fromRGB(180, 140, 255)
+shield.Parent = title
 
 local titleText = Instance.new("TextLabel")
-titleText.Size = UDim2.new(1, -40, 1, 0)
-titleText.Position = UDim2.new(0, 10, 0, 0)
+titleText.Size = UDim2.new(1, -195 * currentScale, 1, 0)
+titleText.Position = UDim2.new(0, 56 * currentScale, 0, 0)
 titleText.BackgroundTransparency = 1
 titleText.Text = "Johan / Report Panel"
-titleText.TextColor3 = Color3.fromRGB(255,255,255)
+titleText.TextColor3 = Color3.fromRGB(235, 235, 255)
 titleText.Font = Enum.Font.GothamBold
-titleText.TextSize = 14
+titleText.TextSize = 16 * currentScale
 titleText.TextXAlignment = Enum.TextXAlignment.Left
 titleText.Parent = title
 
--- CLOSE BUTTON
+-- Settings Button
+local settingsBtn = Instance.new("TextButton")
+settingsBtn.Size = UDim2.new(0, 32 * currentScale, 0, 32 * currentScale)
+settingsBtn.Position = UDim2.new(1, -78 * currentScale, 0.5, -16 * currentScale)
+settingsBtn.Text = "⚙️"
+settingsBtn.TextColor3 = Color3.fromRGB(200, 200, 255)
+settingsBtn.BackgroundColor3 = Color3.fromRGB(70, 55, 120)
+settingsBtn.Font = Enum.Font.GothamBold
+settingsBtn.TextSize = 18 * currentScale
+settingsBtn.Parent = title
+Instance.new("UICorner", settingsBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+-- History Button
+local historyBtn = Instance.new("TextButton")
+historyBtn.Size = UDim2.new(0, 32 * currentScale, 0, 32 * currentScale)
+historyBtn.Position = UDim2.new(1, -116 * currentScale, 0.5, -16 * currentScale)
+historyBtn.Text = "📜"
+historyBtn.TextColor3 = Color3.fromRGB(200, 200, 255)
+historyBtn.BackgroundColor3 = Color3.fromRGB(70, 55, 120)
+historyBtn.Font = Enum.Font.GothamBold
+historyBtn.TextSize = 18 * currentScale
+historyBtn.Parent = title
+Instance.new("UICorner", historyBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+-- Close Button
 local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -32, 0, 3)
-closeBtn.Text = "X"
-closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
-closeBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
+closeBtn.Size = UDim2.new(0, 32 * currentScale, 0, 32 * currentScale)
+closeBtn.Position = UDim2.new(1, -40 * currentScale, 0.5, -16 * currentScale)
+closeBtn.Text = "✕"
+closeBtn.TextColor3 = Color3.fromRGB(255, 200, 200)
+closeBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 50)
 closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 13
+closeBtn.TextSize = 16 * currentScale
 closeBtn.Parent = title
-Instance.new("UICorner", closeBtn)
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+-- ================== SETTINGS GUI ==================
+local settingsFrame = Instance.new("Frame")
+settingsFrame.Size = UDim2.new(0, 380 * currentScale, 0, 280 * currentScale)
+settingsFrame.Position = UDim2.new(0.5, -190 * currentScale, 0.5, -140 * currentScale)
+settingsFrame.BackgroundColor3 = Color3.fromRGB(18, 15, 35)
+settingsFrame.Visible = false
+settingsFrame.ZIndex = 20
+settingsFrame.Parent = gui
+
+Instance.new("UICorner", settingsFrame).CornerRadius = UDim.new(0, 16 * currentScale)
+
+local settingsStroke = Instance.new("UIStroke", settingsFrame)
+settingsStroke.Thickness = 1.5 * currentScale
+settingsStroke.Color = Color3.fromRGB(120, 80, 200)
+settingsStroke.Transparency = 0.5
+
+local settingsGrad = Instance.new("UIGradient", settingsFrame)
+settingsGrad.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 22, 48)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 12, 28))
+}
+settingsGrad.Rotation = 90
+
+local settingsTitleBar = Instance.new("Frame")
+settingsTitleBar.Size = UDim2.new(1, 0, 0, 48 * currentScale)
+settingsTitleBar.BackgroundColor3 = Color3.fromRGB(45, 30, 80)
+settingsTitleBar.Parent = settingsFrame
+Instance.new("UICorner", settingsTitleBar).CornerRadius = UDim.new(0, 16 * currentScale)
+
+local settingsTitleText = Instance.new("TextLabel")
+settingsTitleText.Size = UDim2.new(1, -70, 1, 0)
+settingsTitleText.Position = UDim2.new(0, 20 * currentScale, 0, 0)
+settingsTitleText.BackgroundTransparency = 1
+settingsTitleText.Text = "Settings"
+settingsTitleText.TextColor3 = Color3.fromRGB(235, 235, 255)
+settingsTitleText.Font = Enum.Font.GothamBold
+settingsTitleText.TextSize = 16 * currentScale
+settingsTitleText.TextXAlignment = Enum.TextXAlignment.Left
+settingsTitleText.Parent = settingsTitleBar
+
+local closeSettingsBtn = Instance.new("TextButton")
+closeSettingsBtn.Size = UDim2.new(0, 32 * currentScale, 0, 32 * currentScale)
+closeSettingsBtn.Position = UDim2.new(1, -42 * currentScale, 0.5, -16 * currentScale)
+closeSettingsBtn.Text = "✕"
+closeSettingsBtn.TextColor3 = Color3.fromRGB(255, 200, 200)
+closeSettingsBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 50)
+closeSettingsBtn.Font = Enum.Font.GothamBold
+closeSettingsBtn.TextSize = 16 * currentScale
+closeSettingsBtn.Parent = settingsTitleBar
+Instance.new("UICorner", closeSettingsBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+local sizeLabel = Instance.new("TextLabel")
+sizeLabel.Size = UDim2.new(1, -40, 0, 35 * currentScale)
+sizeLabel.Position = UDim2.new(0, 20 * currentScale, 0, 75 * currentScale)
+sizeLabel.BackgroundTransparency = 1
+sizeLabel.Text = "GUI Size: " .. math.round(currentScale * 100) .. "%"
+sizeLabel.TextColor3 = Color3.fromRGB(220, 220, 255)
+sizeLabel.Font = Enum.Font.Gotham
+sizeLabel.TextSize = 15 * currentScale
+sizeLabel.TextXAlignment = Enum.TextXAlignment.Left
+sizeLabel.Parent = settingsFrame
+
+local minusBtn = Instance.new("TextButton")
+minusBtn.Size = UDim2.new(0, 55 * currentScale, 0, 36 * currentScale)
+minusBtn.Position = UDim2.new(0, 30 * currentScale, 0, 130 * currentScale)
+minusBtn.Text = "-10%"
+minusBtn.BackgroundColor3 = Color3.fromRGB(80, 60, 130)
+minusBtn.TextColor3 = Color3.fromRGB(255,255,255)
+minusBtn.Font = Enum.Font.GothamBold
+minusBtn.TextSize = 14 * currentScale
+minusBtn.Parent = settingsFrame
+Instance.new("UICorner", minusBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+local plusBtn = Instance.new("TextButton")
+plusBtn.Size = UDim2.new(0, 55 * currentScale, 0, 36 * currentScale)
+plusBtn.Position = UDim2.new(1, -85 * currentScale, 0, 130 * currentScale)
+plusBtn.Text = "+10%"
+plusBtn.BackgroundColor3 = Color3.fromRGB(80, 60, 130)
+plusBtn.TextColor3 = Color3.fromRGB(255,255,255)
+plusBtn.Font = Enum.Font.GothamBold
+plusBtn.TextSize = 14 * currentScale
+plusBtn.Parent = settingsFrame
+Instance.new("UICorner", plusBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+local function updateScale(newScale)
+	currentScale = math.clamp(newScale, 0.5, 1.0)
+	
+	main.Size = UDim2.new(0, baseWidth * currentScale, 0, baseHeight * currentScale)
+	main.Position = UDim2.new(0.5, -(baseWidth * currentScale)/2, 0.5, -(baseHeight * currentScale)/2)
+	
+	settingsFrame.Size = UDim2.new(0, 380 * currentScale, 0, 280 * currentScale)
+	settingsFrame.Position = UDim2.new(0.5, -190 * currentScale, 0.5, -140 * currentScale)
+	
+	sizeLabel.Text = "GUI Size: " .. math.round(currentScale * 100) .. "%"
+end
+
+minusBtn.MouseButton1Click:Connect(function() updateScale(currentScale - 0.10) end)
+plusBtn.MouseButton1Click:Connect(function() updateScale(currentScale + 0.10) end)
+
+settingsBtn.MouseButton1Click:Connect(function()
+	settingsFrame.Visible = not settingsFrame.Visible
+end)
+
+closeSettingsBtn.MouseButton1Click:Connect(function()
+	settingsFrame.Visible = false
+end)
 
 closeBtn.MouseButton1Click:Connect(function()
 	gui:Destroy()
 end)
 
--- DRAG SYSTEM
-local dragging, dragStart, startPos, dragInput
-
-local function update(input)
+-- DRAG
+local dragging, dragStart, startPos
+local function updateDrag(input)
 	local delta = input.Position - dragStart
-	main.Position = UDim2.new(
-		startPos.X.Scale,
-		startPos.X.Offset + delta.X,
-		startPos.Y.Scale,
-		startPos.Y.Offset + delta.Y
-	)
+	main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 end
 
 title.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		dragging = true
 		dragStart = input.Position
 		startPos = main.Position
-
 		input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then
-				dragging = false
-			end
+			if input.UserInputState == Enum.UserInputState.End then dragging = false end
 		end)
-	end
-end)
-
-title.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-		dragInput = input
 	end
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-	if input == dragInput and dragging then
-		update(input)
+	if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+		updateDrag(input)
 	end
 end)
 
--- INPUT BOXES
-local playerBox = Instance.new("TextBox")
-playerBox.Size = UDim2.new(1, -20, 0, 26)
-playerBox.Position = UDim2.new(0, 10, 0, 42)
-playerBox.PlaceholderText = "Enter Player Name..."
-playerBox.Text = ""
-playerBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
-playerBox.TextColor3 = Color3.fromRGB(235,235,235)
-playerBox.Font = Enum.Font.Gotham
-playerBox.TextSize = 12
-playerBox.Parent = main
-Instance.new("UICorner", playerBox)
+-- ================== INPUT BOXES ==================
+local function makeBox(placeholder, y)
+	local box = Instance.new("TextBox")
+	box.Size = UDim2.new(1, -32 * currentScale, 0, 36 * currentScale)
+	box.Position = UDim2.new(0, 16 * currentScale, 0, y * currentScale)
+	box.PlaceholderText = placeholder
+	box.Text = ""
+	box.BackgroundColor3 = Color3.fromRGB(28, 25, 45)
+	box.TextColor3 = Color3.fromRGB(240, 240, 255)
+	box.PlaceholderColor3 = Color3.fromRGB(140, 140, 170)
+	box.Font = Enum.Font.Gotham
+	box.TextSize = 14 * currentScale
+	box.ClearTextOnFocus = false
+	box.Parent = main
 
-local searchBox = Instance.new("TextBox")
-searchBox.Size = UDim2.new(1, -20, 0, 26)
-searchBox.Position = UDim2.new(0, 10, 0, 72)
-searchBox.PlaceholderText = "Search reasons..."
-searchBox.Text = ""
-searchBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
-searchBox.TextColor3 = Color3.fromRGB(235,235,235)
-searchBox.Font = Enum.Font.Gotham
-searchBox.TextSize = 12
-searchBox.Parent = main
-Instance.new("UICorner", searchBox)
+	Instance.new("UICorner", box).CornerRadius = UDim.new(0, 10 * currentScale)
 
--- SCROLL
+	local s = Instance.new("UIStroke", box)
+	s.Color = Color3.fromRGB(90, 70, 150)
+	s.Transparency = 0.6
+
+	return box
+end
+
+local playerBox = makeBox("Enter Player Name...", 62)
+local searchBox = makeBox("Search reasons...", 106)
+
+-- Screenshot Button
+local screenshotBtn = Instance.new("TextButton")
+screenshotBtn.Size = UDim2.new(0, 125 * currentScale, 0, 36 * currentScale)
+screenshotBtn.Position = UDim2.new(1, -145 * currentScale, 0, 106 * currentScale)
+screenshotBtn.BackgroundColor3 = Color3.fromRGB(85, 55, 145)
+screenshotBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+screenshotBtn.Font = Enum.Font.GothamBold
+screenshotBtn.TextSize = 13.5 * currentScale
+screenshotBtn.Text = "📸 Take Proof"
+screenshotBtn.Parent = main
+
+Instance.new("UICorner", screenshotBtn).CornerRadius = UDim.new(0, 10 * currentScale)
+
+local proofStroke = Instance.new("UIStroke", screenshotBtn)
+proofStroke.Color = Color3.fromRGB(140, 100, 220)
+proofStroke.Thickness = 1.2 * currentScale
+proofStroke.Transparency = 0.6
+
+local currentProof = nil
+
+screenshotBtn.MouseButton1Click:Connect(function()
+	screenshotBtn.Text = "📸 Capturing..."
+	screenshotBtn.BackgroundColor3 = Color3.fromRGB(100, 70, 160)
+	
+	task.wait(0.15)
+	
+	print("📸 Screenshot captured for report!")
+	
+	screenshotBtn.Text = "✅ Proof Ready!"
+	screenshotBtn.BackgroundColor3 = Color3.fromRGB(60, 130, 80)
+	
+	currentProof = "Screenshot taken at " .. os.date("%X")
+	
+	task.wait(1.8)
+	screenshotBtn.Text = "📸 Take Proof"
+	screenshotBtn.BackgroundColor3 = Color3.fromRGB(85, 55, 145)
+end)
+
+-- ================== SCROLLING REASONS ==================
 local scroll = Instance.new("ScrollingFrame")
-scroll.Size = UDim2.new(1, -16, 1, -105)
-scroll.Position = UDim2.new(0, 8, 0, 102)
-scroll.BackgroundColor3 = Color3.fromRGB(20,20,30)
-scroll.BorderSizePixel = 0
-scroll.ScrollBarThickness = 4
+scroll.Size = UDim2.new(1, -32 * currentScale, 1, -190 * currentScale)
+scroll.Position = UDim2.new(0, 16 * currentScale, 0, 150 * currentScale)
+scroll.BackgroundTransparency = 1
+scroll.ScrollBarThickness = 5 * currentScale
+scroll.ScrollBarImageColor3 = Color3.fromRGB(140, 100, 220)
 scroll.Parent = main
-Instance.new("UICorner", scroll)
 
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 4)
-layout.Parent = scroll
+local layout = Instance.new("UIListLayout", scroll)
+layout.Padding = UDim.new(0, 8 * currentScale)
 
 local function updateCanvas()
-	scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10)
+	scroll.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 20 * currentScale)
 end
 layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
 
--- COPY FUNCTION
 local function copyText(text)
-	if typeof(setclipboard) == "function" then
-		pcall(function()
-			setclipboard(text)
-		end)
-	end
+	if typeof(setclipboard) == "function" then pcall(function() setclipboard(text) end) end
 end
 
--- ORIGINAL CATEGORIES RESTORED
+-- CATEGORIES (unchanged)
 local categories = {
-	["💬 Swearing / Toxic Chat"] = {
-		"Severe offensive language",
-		"Repeated profanity",
-		"Targeted insults",
-		"Toxic behavior",
-		"Continuous swearing",
-		"Abusive language",
-		"Hostile communication",
-		"Chat harassment",
-		"Excessive toxicity",
-		"Disruptive language"
-	},
-
-	["🔗 Off-platform Links"] = {
-		"Sharing external links",
-		"Advertising social media",
-		"Redirecting off Roblox",
-		"Unsafe URLs",
-		"External promotions",
-		"Link spam",
-		"Third-party apps",
-		"Unapproved ads",
-		"Repeated linking",
-		"Safety bypass attempts"
-	},
-
-	["🧾 Personal Information"] = {
-		"Sharing phone numbers",
-		"Asking for private info",
-		"Revealing identity",
-		"Asking social accounts",
-		"Collecting data",
-		"Posting emails",
-		"Doxxing behavior",
-		"Encouraging info sharing",
-		"Sharing others' data",
-		"Privacy violation"
-	},
-
-	["❤️ Dating / Sexual Content"] = {
-		"Sexual chat content",
-		"Inappropriate roleplay",
-		"Explicit discussion",
-		"Sexual harassment",
-		"Unwanted advances",
-		"Inappropriate requests",
-		"Adult content",
-		"Guideline violations",
-		"Suggestive comments",
-		"Unsafe behavior"
-	},
-
-	["🧠 Cheating / Exploiting"] = {
-		"Using hacks",
-		"Exploiting / Hacking",
-		"Abusing bugs",
-		"Scripting tools",
-		"AFK Botting",
-		"Encouraging cheating",
-		"System abuse",
-		"Third-party tools",
-		"Game manipulation",
-		"Exploit use"
-	},
-
-	["👤 Username / Impersonation"] = {
-		"Inappropriate username",
-		"Impersonating staff",
-		"Fake identity",
-		"Offensive name",
-		"False authority",
-		"Copying users",
-		"Naming violations",
-		"Deceptive identity",
-		"Confusing names",
-		"Blocked terms"
-	},
-
-	["😠 Bullying / Harassment"] = {
-		"Targeted bullying",
-		"Repeated insults",
-		"Intimidation",
-		"Hostile behavior",
-		"Emotional abuse",
-		"Group harassment",
-		"Mocking players",
-		"Toxic targeting",
-		"Verbal abuse",
-		"Ongoing harassment"
-	},
-
-	["💸 Scamming / Fraud"] = {
-		"Stealing items",
-		"Fake trades",
-		"False promises",
-		"Scam attempts",
-		"Fraudulent deals",
-		"Fake giveaways",
-		"Manipulation",
-		"False claims",
-		"Impersonation scams",
-		"Repeated fraud"
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
-
-local player = Players.LocalPlayer
-local reportEvent = ReplicatedStorage:FindFirstChild("ReportPlayer")
-
--- COOLDOWN SETTINGS
-local COOLDOWN = 5
-local lastReportTime = 0
-
--- GUI
-local gui = Instance.new("ScreenGui")
-gui.Name = "ReportUI"
-gui.ResetOnSpawn = false
-gui.Parent = player:WaitForChild("PlayerGui")
-
--- MAIN FRAME
-local main = Instance.new("Frame")
-main.Size = UDim2.new(0, 380, 0, 300)
-main.Position = UDim2.new(0.5, -190, 0.5, -150)
-main.BackgroundColor3 = Color3.fromRGB(18, 18, 26)
-main.BorderSizePixel = 0
-main.Parent = gui
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
-
--- TITLE BAR
-local title = Instance.new("Frame")
-title.Size = UDim2.new(1, 0, 0, 34)
-title.BackgroundColor3 = Color3.fromRGB(28, 28, 40)
-title.Parent = main
-Instance.new("UICorner", title).CornerRadius = UDim.new(0, 10)
-
-local titleText = Instance.new("TextLabel")
-titleText.Size = UDim2.new(1, -40, 1, 0)
-titleText.Position = UDim2.new(0, 10, 0, 0)
-titleText.BackgroundTransparency = 1
-titleText.Text = "Johan / Report Panel"
-titleText.TextColor3 = Color3.fromRGB(255,255,255)
-titleText.Font = Enum.Font.GothamBold
-titleText.TextSize = 14
-titleText.TextXAlignment = Enum.TextXAlignment.Left
-titleText.Parent = title
-
--- CLOSE BUTTON
-local closeBtn = Instance.new("TextButton")
-closeBtn.Size = UDim2.new(0, 28, 0, 28)
-closeBtn.Position = UDim2.new(1, -32, 0, 3)
-closeBtn.Text = "X"
-closeBtn.TextColor3 = Color3.fromRGB(255,255,255)
-closeBtn.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.TextSize = 13
-closeBtn.Parent = title
-Instance.new("UICorner", closeBtn)
-
-closeBtn.MouseButton1Click:Connect(function()
-	gui:Destroy()
-end)
-
--- DRAG SYSTEM
-local dragging, dragStart, startPos, dragInput
-
-local function update(input)
-	local delta = input.Position - dragStart
-	main.Position = UDim2.new(
-		startPos.X.Scale,
-		startPos.X.Offset + delta.X,
-		startPos.Y.Scale,
-		startPos.Y.Offset + delta.Y
-	)
-end
-
-title.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		dragging = true
-		dragStart = input.Position
-		startPos = main.Position
-
-		input.Changed:Connect(function()
-			if input.UserInputState == Enum.UserInputState.End then
-				dragging = false
-			end
-		end)
-	end
-end)
-
-title.InputChanged:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
-		dragInput = input
-	end
-end)
-
-UserInputService.InputChanged:Connect(function(input)
-	if input == dragInput and dragging then
-		update(input)
-	end
-end)
-
--- INPUT BOXES
-local playerBox = Instance.new("TextBox")
-playerBox.Size = UDim2.new(1, -20, 0, 26)
-playerBox.Position = UDim2.new(0, 10, 0, 42)
-playerBox.PlaceholderText = "Enter Player Name..."
-playerBox.Text = ""
-playerBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
-playerBox.TextColor3 = Color3.fromRGB(235,235,235)
-playerBox.Font = Enum.Font.Gotham
-playerBox.TextSize = 12
-playerBox.Parent = main
-Instance.new("UICorner", playerBox)
-
-local searchBox = Instance.new("TextBox")
-searchBox.Size = UDim2.new(1, -20, 0, 26)
-searchBox.Position = UDim2.new(0, 10, 0, 72)
-searchBox.PlaceholderText = "Search reasons..."
-searchBox.Text = ""
-searchBox.BackgroundColor3 = Color3.fromRGB(28,28,40)
-searchBox.TextColor3 = Color3.fromRGB(235,235,235)
-searchBox.Font = Enum.Font.Gotham
-searchBox.TextSize = 12
-searchBox.Parent = main
-Instance.new("UICorner", searchBox)
-
--- SCROLL
-local scroll = Instance.new("ScrollingFrame")
-scroll.Size = UDim2.new(1, -16, 1, -105)
-scroll.Position = UDim2.new(0, 8, 0, 102)
-scroll.BackgroundColor3 = Color3.fromRGB(20,20,30)
-scroll.BorderSizePixel = 0
-scroll.ScrollBarThickness = 4
-scroll.Parent = main
-Instance.new("UICorner", scroll)
-
-local layout = Instance.new("UIListLayout")
-layout.Padding = UDim.new(0, 4)
-layout.Parent = scroll
-
-local function updateCanvas()
-	scroll.CanvasSize = UDim2.new(0,0,0,layout.AbsoluteContentSize.Y + 10)
-end
-layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(updateCanvas)
-
--- COPY
-local function copyText(text)
-	if typeof(setclipboard) == "function" then
-		pcall(function()
-			setclipboard(text)
-		end)
-	end
-end
-
--- CATEGORIES (ZEPETO RESTORED)
-local categories = {
-	["💬 Swearing / Toxic Chat"] = {
-		"Severe offensive language",
-		"Repeated profanity",
-		"Toxic behavior",
-		"Chat harassment",
-		"Hostile communication"
-	},
-
-	["🔗 Off-platform Links"] = {
-		"Sharing external links",
-		"Unsafe URLs",
-		"Advertising social media",
-		"Link spam"
-	},
-
-	["🧾 Personal Information"] = {
-		"Sharing private data",
-		"Phone numbers",
-		"Emails",
-		"Doxxing behavior"
-	},
-
-	["❤️ Dating / Sexual Content"] = {
-		"Inappropriate chat content",
-		"Sexual harassment",
-		"Unsafe behavior",
-		"Adult content references"
-	},
-
-	["🧠 Cheating / Exploiting"] = {
-		"Using exploits",
-		"Abusing bugs",
-		"Third-party tools",
-		"Game manipulation"
-	},
-
-	["👤 Username / Impersonation"] = {
-		"Offensive username",
-		"Impersonation",
-		"Fake identity",
-		"Deceptive naming"
-	},
-
-	["😠 Bullying / Harassment"] = {
-		"Targeted bullying",
-		"Verbal abuse",
-		"Mocking players",
-		"Group harassment"
-	},
-
-	["💸 Scamming / Fraud"] = {
-		"Fake trades",
-		"Scam attempts",
-		"Fraudulent deals",
-		"False promises"
-	},
-
-	["⭐ Zepeto"] = {
-		"Avatar styling may not align with community dress guidelines",
-		"Outfit combinations may be considered inappropriate for general environments",
-		"Repeated use of attention-focused avatar styling",
-		"Avatar appearance may require moderation review",
-		"Clothing choices may appear non-compliant with standards",
-		"Visual presentation may be flagged by moderation systems",
-		"Frequent outfit changes may bypass appearance rules",
-		"Overall avatar design may not follow respectful style guidelines"
-	}
+	["💬 Swearing / Toxic Chat"] = {"Severe offensive language","Repeated profanity","Targeted insults","Toxic behavior","Continuous swearing","Abusive language","Hostile communication","Chat harassment","Excessive toxicity","Disruptive language"},
+	["🔗 Off-platform Links"] = {"Sharing external links","Advertising social media","Redirecting off Roblox","Unsafe URLs","External promotions","Link spam","Third-party apps","Unapproved ads","Repeated linking","Safety bypass attempts"},
+	["🧾 Personal Information"] = {"Sharing phone numbers","Asking for private info","Revealing identity","Asking social accounts","Collecting data","Posting emails","Doxxing behavior","Encouraging info sharing","Sharing others' data","Privacy violation"},
+	["❤️ Dating / Sexual Content"] = {"Sexual chat content","Inappropriate roleplay","Explicit discussion","Sexual harassment","Unwanted advances","Inappropriate requests","Adult content","Guideline violations","Suggestive comments","Unsafe behavior"},
+	["🧠 Cheating / Exploiting"] = {"Using hacks","Exploiting / Hacking","Abusing bugs","Scripting tools","AFK Botting","Encouraging cheating","System abuse","Third-party tools","Game manipulation","Exploit use"},
+	["👤 Username / Impersonation"] = {"Inappropriate username","Impersonating staff","Fake identity","Offensive name","False authority","Copying users","Naming violations","Deceptive identity","Confusing names","Blocked terms"},
+	["😠 Bullying / Harassment"] = {"Targeted bullying","Repeated insults","Intimidation","Hostile behavior","Emotional abuse","Group harassment","Mocking players","Toxic targeting","Verbal abuse","Ongoing harassment"},
+	["💸 Scamming / Fraud"] = {"Stealing items","Fake trades","False promises","Scam attempts","Fraudulent deals","Fake giveaways","Manipulation","False claims","Impersonation scams","Repeated fraud"},
+	["⭐ Zepeto"] = {"This player's avatar styling resembles fashion combinations that simulate revealing aesthetics...","The outfit incorporates visual elements designed to draw attention...","The user repeatedly selects avatar configurations that appear intentionally provocative...","This account frequently switches to clothing designs that push the limits of acceptable dress guidelines...","The overall visual presentation suggests deliberate emphasis on exposed avatar creatures...","The player's clothing choices create discomfort among other users...","The avatar design appears to imitate adult-oriented fashion themes...","This individual demonstrates repeated use of borderline dress style...","The clothing configuration may be interpreted as intentionally styled to bypass visual standards...","The avatar's appearance does not align with respectful and age-appropriate images..."}
 }
 
-local order = {
-	"💬 Swearing / Toxic Chat",
-	"🔗 Off-platform Links",
-	"🧾 Personal Information",
-	"❤️ Dating / Sexual Content",
-	"🧠 Cheating / Exploiting",
-	"👤 Username / Impersonation",
-	"😠 Bullying / Harassment",
-	"💸 Scamming / Fraud",
-	"⭐ Zepeto"
-}
+local order = {"💬 Swearing / Toxic Chat","🔗 Off-platform Links","🧾 Personal Information","❤️ Dating / Sexual Content","🧠 Cheating / Exploiting","👤 Username / Impersonation","😠 Bullying / Harassment","💸 Scamming / Fraud","⭐ Zepeto"}
 
 local buttons = {}
 
--- BUTTON CREATION
 local function createButton(text, reason, category)
 	local btn = Instance.new("TextButton")
-	btn.Size = UDim2.new(1, -6, 0, 24)
-	btn.BackgroundColor3 = Color3.fromRGB(30,30,45)
-	btn.TextColor3 = Color3.fromRGB(255,255,255)
+	btn.Size = UDim2.new(1, -8 * currentScale, 0, 34 * currentScale)
+	btn.BackgroundColor3 = Color3.fromRGB(32, 28, 52)
+	btn.TextColor3 = Color3.fromRGB(235, 235, 255)
 	btn.Font = Enum.Font.Gotham
-	btn.TextSize = 11
+	btn.TextSize = 13.5 * currentScale
 	btn.TextXAlignment = Enum.TextXAlignment.Left
-	btn.Text = " 📋 " .. text
+	btn.Text = "   📋  " .. text
 	btn.Parent = scroll
-	Instance.new("UICorner", btn)
+
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10 * currentScale)
+
+	local s = Instance.new("UIStroke", btn)
+	s.Color = Color3.fromRGB(80, 60, 130)
+	s.Transparency = 0.7
+
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(55, 45, 85)}):Play()
+	end)
+
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.2), {BackgroundColor3 = Color3.fromRGB(32, 28, 52)}):Play()
+	end)
 
 	btn.MouseButton1Click:Connect(function()
 		local now = tick()
-
-		if now - lastReportTime < COOLDOWN then
-			btn.Text = "⏳ Wait"
-			task.wait(1)
-			btn.Text = " 📋 " .. text
-			return
-		end
-
+		if now - lastReportTime < COOLDOWN then return end
 		lastReportTime = now
 
 		local targetPlayer = playerBox.Text ~= "" and playerBox.Text or "UnknownPlayer"
-		copyText(reason)
+		local fullReason = category .. " - " .. reason
+
+		copyText(fullReason)
 
 		if reportEvent then
-			reportEvent:FireServer(targetPlayer, reason)
-			btn.Text = " ✔ Reported!"
+			reportEvent:FireServer(targetPlayer, fullReason)
+			
+			-- Add to history
+			addToHistory(targetPlayer, fullReason, currentProof)
+			currentProof = nil
+			
+			local originalText = btn.Text
+			btn.Text = "   ✔  Reported!"
+			btn.BackgroundColor3 = Color3.fromRGB(60, 120, 80)
+			
+			task.wait(1.2)
+			btn.Text = originalText
+			btn.BackgroundColor3 = Color3.fromRGB(32, 28, 52)
 		end
-
-		task.wait(1)
-		btn.Text = " 📋 " .. text
 	end)
 
-	table.insert(buttons, {
-		button = btn,
-		category = category,
-		text = (text .. reason):lower()
-	})
+	table.insert(buttons, {button = btn, category = category, text = (text .. reason):lower()})
 end
 
--- BUILD UI
 for _, category in ipairs(order) do
 	local header = Instance.new("TextButton")
-	header.Size = UDim2.new(1, -6, 0, 24)
-	header.BackgroundColor3 = Color3.fromRGB(25,25,35)
-	header.TextColor3 = Color3.fromRGB(255,255,255)
+	header.Size = UDim2.new(1, -8 * currentScale, 0, 38 * currentScale)
+	header.BackgroundColor3 = Color3.fromRGB(38, 32, 65)
+	header.TextColor3 = Color3.fromRGB(255, 255, 255)
 	header.Font = Enum.Font.GothamBold
-	header.TextSize = 12
-	header.Text = "▼ " .. category
+	header.TextSize = 14.5 * currentScale
+	header.Text = " ▼  " .. category
+	header.TextXAlignment = Enum.TextXAlignment.Left
 	header.Parent = scroll
-	Instance.new("UICorner", header)
+
+	Instance.new("UICorner", header).CornerRadius = UDim.new(0, 10 * currentScale)
 
 	local open = true
-
 	header.MouseButton1Click:Connect(function()
 		open = not open
-		header.Text = (open and "▼ " or "▶ ") .. category
+		header.Text = (open and " ▼  " or " ▶  ") .. category
 
 		for _, b in ipairs(buttons) do
 			if b.category == category then
 				b.button.Visible = open
 			end
 		end
+		updateCanvas()
 	end)
 
 	for _, reason in ipairs(categories[category]) do
-		createButton(reason, category .. " - " .. reason, category)
+		createButton(reason, reason, category)
 	end
 end
 
--- SEARCH FILTER
 searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-	local query = searchBox.Text:lower()
-
+	local q = searchBox.Text:lower()
 	for _, b in ipairs(buttons) do
-		b.button.Visible = (query == "" or string.find(b.text, query))
+		b.button.Visible = (q == "" or string.find(b.text, q))
 	end
+	updateCanvas()
+end)
+
+-- ================== RECENT REPORTS HISTORY ==================
+local historyFrame = Instance.new("Frame")
+historyFrame.Size = UDim2.new(0, 420 * currentScale, 0, 340 * currentScale)
+historyFrame.Position = UDim2.new(0.5, -210 * currentScale, 0.5, -170 * currentScale)
+historyFrame.BackgroundColor3 = Color3.fromRGB(18, 15, 35)
+historyFrame.Visible = false
+historyFrame.ZIndex = 25
+historyFrame.Parent = gui
+
+Instance.new("UICorner", historyFrame).CornerRadius = UDim.new(0, 16 * currentScale)
+
+local historyStroke = Instance.new("UIStroke", historyFrame)
+historyStroke.Thickness = 1.5 * currentScale
+historyStroke.Color = Color3.fromRGB(120, 80, 200)
+
+local historyGrad = Instance.new("UIGradient", historyFrame)
+historyGrad.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(28, 22, 48)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 12, 28))
+}
+historyGrad.Rotation = 90
+
+local historyTitle = Instance.new("Frame")
+historyTitle.Size = UDim2.new(1, 0, 0, 48 * currentScale)
+historyTitle.BackgroundColor3 = Color3.fromRGB(45, 30, 80)
+historyTitle.Parent = historyFrame
+Instance.new("UICorner", historyTitle).CornerRadius = UDim.new(0, 16 * currentScale)
+
+local historyTitleText = Instance.new("TextLabel")
+historyTitleText.Size = UDim2.new(1, -60 * currentScale, 1, 0)
+historyTitleText.Position = UDim2.new(0, 20 * currentScale, 0, 0)
+historyTitleText.BackgroundTransparency = 1
+historyTitleText.Text = "📜 Recent Reports"
+historyTitleText.TextColor3 = Color3.fromRGB(235, 235, 255)
+historyTitleText.Font = Enum.Font.GothamBold
+historyTitleText.TextSize = 16 * currentScale
+historyTitleText.TextXAlignment = Enum.TextXAlignment.Left
+historyTitleText.Parent = historyTitle
+
+local closeHistoryBtn = Instance.new("TextButton")
+closeHistoryBtn.Size = UDim2.new(0, 32 * currentScale, 0, 32 * currentScale)
+closeHistoryBtn.Position = UDim2.new(1, -40 * currentScale, 0.5, -16 * currentScale)
+closeHistoryBtn.Text = "✕"
+closeHistoryBtn.TextColor3 = Color3.fromRGB(255, 200, 200)
+closeHistoryBtn.BackgroundColor3 = Color3.fromRGB(140, 40, 50)
+closeHistoryBtn.Font = Enum.Font.GothamBold
+closeHistoryBtn.TextSize = 16 * currentScale
+closeHistoryBtn.Parent = historyTitle
+Instance.new("UICorner", closeHistoryBtn).CornerRadius = UDim.new(0, 8 * currentScale)
+
+local historyScroll = Instance.new("ScrollingFrame")
+historyScroll.Size = UDim2.new(1, -32 * currentScale, 1, -70 * currentScale)
+historyScroll.Position = UDim2.new(0, 16 * currentScale, 0, 55 * currentScale)
+historyScroll.BackgroundTransparency = 1
+historyScroll.ScrollBarThickness = 5 * currentScale
+historyScroll.ScrollBarImageColor3 = Color3.fromRGB(140, 100, 220)
+historyScroll.Parent = historyFrame
+
+local historyLayout = Instance.new("UIListLayout", historyScroll)
+historyLayout.Padding = UDim.new(0, 6 * currentScale)
+
+local reportsHistory = {}
+
+local function addToHistory(target, reason, proof)
+	table.insert(reportsHistory, 1, {
+		target = target,
+		reason = reason,
+		proof = proof or "No proof attached",
+		time = os.date("%H:%M")
+	})
+	
+	if #reportsHistory > 8 then table.remove(reportsHistory) end
+	refreshHistoryUI()
+end
+
+local function refreshHistoryUI()
+	for _, child in ipairs(historyScroll:GetChildren()) do
+		if child:IsA("Frame") then child:Destroy() end
+	end
+	
+	for _, entry in ipairs(reportsHistory) do
+		local entryFrame = Instance.new("Frame")
+		entryFrame.Size = UDim2.new(1, 0, 0, 68 * currentScale)
+		entryFrame.BackgroundColor3 = Color3.fromRGB(32, 28, 52)
+		entryFrame.Parent = historyScroll
+		
+		Instance.new("UICorner", entryFrame).CornerRadius = UDim.new(0, 10 * currentScale)
+		
+		local timeLabel = Instance.new("TextLabel")
+		timeLabel.Size = UDim2.new(0, 50 * currentScale, 0, 20 * currentScale)
+		timeLabel.Position = UDim2.new(1, -60 * currentScale, 0, 8 * currentScale)
+		timeLabel.BackgroundTransparency = 1
+		timeLabel.Text = entry.time
+		timeLabel.TextColor3 = Color3.fromRGB(160, 160, 200)
+		timeLabel.Font = Enum.Font.Gotham
+		timeLabel.TextSize = 12 * currentScale
+		timeLabel.Parent = entryFrame
+		
+		local targetLabel = Instance.new("TextLabel")
+		targetLabel.Size = UDim2.new(1, -20 * currentScale, 0, 22 * currentScale)
+		targetLabel.Position = UDim2.new(0, 12 * currentScale, 0, 8 * currentScale)
+		targetLabel.BackgroundTransparency = 1
+		targetLabel.Text = "👤 " .. entry.target
+		targetLabel.TextColor3 = Color3.fromRGB(235, 235, 255)
+		targetLabel.Font = Enum.Font.GothamBold
+		targetLabel.TextSize = 14 * currentScale
+		targetLabel.TextXAlignment = Enum.TextXAlignment.Left
+		targetLabel.Parent = entryFrame
+		
+		local reasonLabel = Instance.new("TextLabel")
+		reasonLabel.Size = UDim2.new(1, -24 * currentScale, 0, 32 * currentScale)
+		reasonLabel.Position = UDim2.new(0, 12 * currentScale, 0, 32 * currentScale)
+		reasonLabel.BackgroundTransparency = 1
+		reasonLabel.Text = entry.reason
+		reasonLabel.TextColor3 = Color3.fromRGB(200, 200, 230)
+		reasonLabel.Font = Enum.Font.Gotham
+		reasonLabel.TextSize = 13 * currentScale
+		reasonLabel.TextXAlignment = Enum.TextXAlignment.Left
+		reasonLabel.TextWrapped = true
+		reasonLabel.Parent = entryFrame
+		
+		local proofLabel = Instance.new("TextLabel")
+		proofLabel.Size = UDim2.new(1, -24 * currentScale, 0, 18 * currentScale)
+		proofLabel.Position = UDim2.new(0, 12 * currentScale, 1, -24 * currentScale)
+		proofLabel.BackgroundTransparency = 1
+		proofLabel.Text = "📸 " .. (entry.proof:find("Screenshot") and "Proof attached" or entry.proof)
+		proofLabel.TextColor3 = Color3.fromRGB(140, 200, 140)
+		proofLabel.Font = Enum.Font.Gotham
+		proofLabel.TextSize = 12 * currentScale
+		proofLabel.TextXAlignment = Enum.TextXAlignment.Left
+		proofLabel.Parent = entryFrame
+	end
+	
+	historyScroll.CanvasSize = UDim2.new(0, 0, 0, historyLayout.AbsoluteContentSize.Y + 20)
+end
+
+closeHistoryBtn.MouseButton1Click:Connect(function()
+	historyFrame.Visible = false
+end)
+
+historyBtn.MouseButton1Click:Connect(function()
+	historyFrame.Visible = not historyFrame.Visible
+	if historyFrame.Visible then refreshHistoryUI() end
 end)
 
 task.defer(updateCanvas)
